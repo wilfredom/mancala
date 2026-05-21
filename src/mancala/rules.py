@@ -7,6 +7,7 @@ class MoveResult:
     board: Board
     player: int                # who made the move (0 or 1)
     chosen_local: int          # local pit index chosen
+    landing_player: int | None # whose side the last stone landed on; None if landed in store
     landing_local: int | None  # local pit index of last stone; None if landed in store
     landed_in_store: bool
     captured: int              # stones captured (0 if none)
@@ -80,16 +81,20 @@ def move_result(board: Board, local_idx: int) -> MoveResult:
 
     landed_in_store = pos == own_store
     if landed_in_store:
+        landing_player = None
         landing_local = None
-    elif player == 0:
-        landing_local = pos  # p0 pits are global 0..n-1
+    elif pos < n:
+        landing_player = 0
+        landing_local = pos
     else:
-        landing_local = pos - (n + 1)  # p1 pits are global n+1..2n
+        landing_player = 1
+        landing_local = pos - (n + 1)
 
     return MoveResult(
         board=new_board,
         player=player,
         chosen_local=local_idx,
+        landing_player=landing_player,
         landing_local=landing_local,
         landed_in_store=landed_in_store,
         captured=captured,

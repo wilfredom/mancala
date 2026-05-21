@@ -3,7 +3,12 @@
     "allow": [
       "Bash(rtk ls *)",
       "Bash(rtk uv *)",
-      "Bash(uv run *)"
+      "Bash(uv run *)",
+      "Bash(rtk wc *)",
+      "Bash(xargs cat *)",
+      "Bash(rtk grep *)",
+      "Bash(mkdir -p web)",
+      "Bash(npm create *)"
     ]
   }
 }

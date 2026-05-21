@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mancala</title>
+  </head>
+  <body>
+    <h1>Mancala</h1>
+
+    <div id="controls">
+      <label>
+        Mode
+        <select id="mode-select">
+          <option value="human-vs-ai">Human vs AI</option>
+          <option value="pvp">PvP</option>
+          <option value="ai-vs-ai">AI vs AI</option>
+        </select>
+      </label>
+
+      <label id="ai-first-label">
+        <input type="checkbox" id="ai-first-check" />
+        AI goes first
+      </label>
+
+      <label id="depth-label">
+        <span id="depth-label-text">Depth</span>
+        <input type="range" id="depth-input" min="1" max="12" value="6" />
+        <span id="depth-val">6</span>
+      </label>
+
+      <label id="depth2-label" style="display:none">
+        P2 Depth
+        <input type="range" id="depth2-input" min="1" max="12" value="6" />
+        <span id="depth2-val">6</span>
+      </label>
+
+      <div class="controls-break"></div>
+
+      <label>
+        Pits
+        <input type="number" id="pits-input" min="1" max="10" value="6" style="width:48px" />
+      </label>
+
+      <label>
+        Stones
+        <input type="number" id="stones-input" min="1" max="12" value="4" style="width:48px" />
+      </label>
+
+      <label id="auto-play-label" style="display:none">
+        Games
+        <input type="number" id="auto-play-input" min="1" max="1000" value="10" style="width:52px" />
+      </label>
+
+      <button id="new-game-btn">New Game</button>
+
+      <label id="tutorial-label">
+        <input type="checkbox" id="tutorial-check" />
+        Coach
+      </label>
+
+      <label id="coach-depth-label" style="display:none">
+        Coach Depth
+        <input type="range" id="coach-depth-input" min="1" max="12" value="6" />
+        <span id="coach-depth-val">6</span>
+      </label>
+    </div>
+
+    <div id="coach-panel" style="display:none">
+      <div id="coach-prospective"></div>
+      <div id="coach-retrospective"></div>
+    </div>
+
+    <div class="win-tracker-row">
+      <span id="win-tracker"></span>
+      <button id="reset-wins-btn">Reset Wins</button>
+    </div>
+
+    <div id="status"></div>
+
+    <div id="board-wrap"></div>
+
+    <div id="log-panel">
+      <div id="log-header">Game Log</div>
+      <div id="log-entries"></div>
+    </div>
+
+    <div id="overlay">
+      <div id="overlay-box">
+        <h2 id="overlay-title"></h2>
+        <div class="scores" id="overlay-scores"></div>
+        <button id="overlay-btn">Play Again</button>
+        <button id="overlay-close-btn" style="display:none">Close</button>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
