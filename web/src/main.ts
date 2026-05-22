@@ -20,9 +20,11 @@ const overlayCloseBtn = document.getElementById("overlay-close-btn")!;
 const newGameBtn = document.getElementById("new-game-btn")!;
 const winTracker = document.getElementById("win-tracker")!;
 const resetWinsBtn = document.getElementById("reset-wins-btn")!;
+const copyLogBtn = document.getElementById("copy-log-btn")!;
 const autoPlayLabel = document.getElementById("auto-play-label")!;
 const autoPlayInput = document.getElementById("auto-play-input") as HTMLInputElement;
 const modeSelect = document.getElementById("mode-select") as HTMLSelectElement;
+const aiVsAiNote = document.getElementById("ai-vs-ai-note")!;
 const depthInput = document.getElementById("depth-input") as HTMLInputElement;
 const depthVal = document.getElementById("depth-val")!;
 const depthLabelText = document.getElementById("depth-label-text")!;
@@ -198,12 +200,12 @@ function setStatus(state: GameState): void {
 
 function updateWinTracker(): void {
   const total = wins[0] + wins[1] + wins[2];
-  if (total === 0) { winTracker.innerHTML = "P1: —  ·  Draw: —  ·  P2: —"; return; }
+  if (total === 0) { winTracker.innerHTML = "Games: 0"; return; }
   const pct = (n: number) => `${Math.round(n / total * 100)}%`;
   const ahead = wins[0] > wins[1] ? 0 : wins[1] > wins[0] ? 1 : -1;
   const p1 = ahead === 0 ? `<span class="p0">${pct(wins[0])}</span>` : pct(wins[0]);
   const p2 = ahead === 1 ? `<span class="p1">${pct(wins[1])}</span>` : pct(wins[1]);
-  winTracker.innerHTML = `P1: ${p1}  ·  Draw: ${pct(wins[2])}  ·  P2: ${p2}`;
+  winTracker.innerHTML = `Games: ${total}  ·  P1: ${p1}  ·  Draw: ${pct(wins[2])}  ·  P2: ${p2}`;
 }
 
 function showOverlay(state: GameState): void {
@@ -257,6 +259,7 @@ modeSelect.addEventListener("change", () => {
   depthLabelText.textContent = isAvA ? "P1 Depth" : "Depth";
   depth2Label.style.display = isAvA ? "" : "none";
   autoPlayLabel.style.display = isAvA ? "" : "none";
+  aiVsAiNote.style.display = isAvA ? "" : "none";
   if (!isHvA) clearCoach();
 });
 
@@ -289,6 +292,12 @@ overlayBtn.addEventListener("click", () => {
 });
 overlayCloseBtn.addEventListener("click", () => overlay.classList.remove("visible"));
 resetWinsBtn.addEventListener("click", () => { wins[0] = wins[1] = wins[2] = 0; updateWinTracker(); });
+copyLogBtn.addEventListener("click", async () => {
+  const games = await fetch("/api/log?n=10").then(r => r.json()).catch(() => []);
+  await navigator.clipboard.writeText(JSON.stringify(games, null, 2));
+  copyLogBtn.textContent = "Copied!";
+  setTimeout(() => { copyLogBtn.textContent = "Copy last 10 games"; }, 1500);
+});
 
 updateWinTracker();
 startGame();

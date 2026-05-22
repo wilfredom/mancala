@@ -1,6 +1,6 @@
 # Mancala (Kalah)
 
-A terminal Mancala game with a rich TUI, minimax AI with alpha-beta pruning, and configurable board size.
+A web-based Mancala game with minimax AI, alpha-beta pruning, and animated stone sowing.
 
 ## Rules (Kalah variant)
 
@@ -14,75 +14,76 @@ A terminal Mancala game with a rich TUI, minimax AI with alpha-beta pruning, and
 
 ## Install
 
-Requires [uv](https://github.com/astral-sh/uv).
+**Prerequisites:** [Node.js](https://nodejs.org) (v18+) and npm.
 
 ```bash
-git clone <repo>
-cd mancala
-uv sync
+git clone https://github.com/wilfredom/mancala
+cd mancala/web
+npm install
 ```
 
-## Usage
+`npm install` pulls all runtime and dev dependencies:
+
+| Package | Role |
+|---------|------|
+| `express` + `cors` | Game log API server (port 3001) |
+| `tsx` | Runs the Express server via TypeScript |
+| `concurrently` | Launches Vite and Express together |
+| `vite` | Dev server + bundler |
+| `typescript` | Type checking |
+| `vitest` | Test runner |
+
+## Play
 
 ```bash
-# Human vs AI (you play first)
-uv run mancala --mode human-vs-ai
-
-# Human vs AI (AI plays first)
-uv run mancala --mode human-vs-ai --ai-first
-
-# Two humans, local PvP
-uv run mancala --mode pvp
-
-# AI vs AI (watch a game)
-uv run mancala --mode ai-vs-ai --depth 6
-
-# Custom board: 5 pits, 3 stones each, AI depth 4
-uv run mancala --mode human-vs-ai --pits 5 --stones 3 --depth 4
+npm run dev
 ```
 
-When prompted, enter the pit index (0..n-1) on your own side. Illegal moves (empty pit or out of range) are rejected and re-prompted.
+Open http://localhost:5173 in your browser. This starts both the Vite dev server and the Express log server.
 
-## Options
+## Features
 
-| Flag | Default | Description |
-|------|---------|-------------|
-| `--mode` | `human-vs-ai` | `pvp`, `human-vs-ai`, or `ai-vs-ai` |
-| `--pits` | `6` | Number of pits per side |
-| `--stones` | `4` | Starting stones per pit |
-| `--depth` | `6` | AI minimax search depth (alpha-beta pruning) |
-| `--ai-first` | off | In `human-vs-ai`, AI takes Player 1 slot and moves first |
+- **Click to play**: click any pit on your side to move.
+- **AI opponent**: minimax with configurable depth (default 6).
+- **Animated sowing**: stones land one-by-one with visual feedback.
+- **Responsive UI**: SVG-based board that adapts to board size.
 
-## Reading the board
+## Test
 
-```
-┌──────────────────────────────────────────┐
-│      5   4   3   2   1   0   ← P2 indices│
-│  S2  4   4   4   4   4   4               │
-│      4   4   4   4   4   4   S1          │
-│      0   1   2   3   4   5   ← P1 indices│
-└──────────────────────────────────────────┘
+```bash
+cd web
+npm test
 ```
 
-- P2's pits are shown reversed so opposing pits line up vertically.
-- `S1` / `S2` are the stores (right side for P1, left side for P2).
-- After a move, a yellow `▼` marks the pit you picked and a green `▼` marks where the last stone landed. A "Captured N stones!" line appears when you capture.
+Runs Vitest suite covering rules, game logic, and AI agents.
 
 ## Project layout
 
 ```
-src/mancala/
-  board.py      Board state
-  rules.py      Move legality, sowing, capture, termination
-  game.py       Main game loop
-  cli.py        Argument parsing
-  ai/           Minimax + heuristic
-  ui/           Rich renderer + human input prompt
-tests/          pytest suite
+web/
+  src/
+    board.ts          Board interface + helpers
+    rules.ts          Move legality, sowing, capture, termination
+    game.ts           Game state machine + AI orchestration
+    main.ts           DOM wiring + event handlers
+    ai/
+      heuristic.ts    Evaluation function
+      minimax.ts      Minimax + random agents
+    ui/
+      render.ts       SVG board construction
+      animate.ts      Stone sowing animation
+  tests/
+    rules.test.ts     Rules coverage
+  package.json        Dependencies (Vite, TypeScript, Vitest)
 ```
 
-## Run tests
+## Python TUI (reference implementation)
+
+A terminal version is available in `src/mancala/` (Python, `uv`). Use this to validate rules or test different board sizes offline.
 
 ```bash
-uv run pytest -q
+uv sync
+uv run mancala --mode human-vs-ai
 ```
+
+See `src/mancala/` for details.
