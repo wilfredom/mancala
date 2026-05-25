@@ -6,7 +6,8 @@ import type { GameConfig, GameState, LogEntry } from "./game.ts";
 import { finalize, winner } from "./rules.ts";
 import { store } from "./board.ts";
 import type { Board } from "./board.ts";
-import { prospectiveTip, retrospectiveTip } from "./coach.ts";
+import { prospectiveTip, retrospectiveTip, computeProspectiveFacts, computeRetrospectiveFacts } from "./coach.ts";
+import { llmProspectiveTip, llmRetrospectiveTip } from "./llm-coach.ts";
 
 // ── DOM refs ──────────────────────────────────────────────────────────────────
 const boardWrap = document.getElementById("board-wrap")!;
@@ -43,6 +44,12 @@ const coachDepthLabel = document.getElementById("coach-depth-label")!;
 const coachPanel = document.getElementById("coach-panel")!;
 const coachProspective = document.getElementById("coach-prospective")!;
 const coachRetrospective = document.getElementById("coach-retrospective")!;
+const groqKeyInput = document.getElementById("groq-key-input") as HTMLInputElement;
+const groqKeyLabel = document.getElementById("groq-key-label")!;
+
+function getGroqKey(): string {
+  return localStorage.getItem("groq-api-key") ?? "";
+}
 
 // ── State ─────────────────────────────────────────────────────────────────────
 const wins = [0, 0, 0]; // [p1wins, p2wins, draws]
@@ -115,10 +122,21 @@ async function handleHumanClick(localIdx: number): Promise<void> {
 
   if (tutorialCheck.checked && pendingProspectiveBoard) {
     const humanP = game.humanPlayer()!;
-    const retro = retrospectiveTip(pendingProspectiveBoard, localIdx, humanP, parseInt(coachDepthInput.value) || 6);
-    coachRetrospective.textContent = retro ?? "";
-    coachRetrospective.style.display = retro ? "" : "none";
+    const coachDepth = parseInt(coachDepthInput.value) || 6;
+    const retroFacts = computeRetrospectiveFacts(pendingProspectiveBoard, localIdx, humanP, coachDepth);
+    const templateRetro = retrospectiveTip(pendingProspectiveBoard, localIdx, humanP, coachDepth);
+    coachRetrospective.textContent = templateRetro ?? "";
+    coachRetrospective.style.display = templateRetro ? "" : "none";
     pendingProspectiveBoard = null;
+    const apiKey = getGroqKey();
+    if (apiKey && !retroFacts.playedWasOptimal && retroFacts.scoreDiff >= 0.5) {
+      llmRetrospectiveTip(retroFacts, apiKey).then(llmText => {
+        if (llmText) {
+          coachRetrospective.textContent = llmText;
+          coachRetrospective.style.display = "";
+        }
+      });
+    }
   }
 
   animating = true;
@@ -148,9 +166,22 @@ async function onUpdate(state: GameState): Promise<void> {
 
   const humanP = game.humanPlayer();
   if (tutorialCheck.checked && humanP !== null && state.board.toMove === humanP) {
-    pendingProspectiveBoard = state.board;
-    coachProspective.textContent = prospectiveTip(state.board, humanP, parseInt(coachDepthInput.value) || 6);
-    coachPanel.style.display = "";
+    const coachDepth = parseInt(coachDepthInput.value) || 6;
+    const facts = computeProspectiveFacts(state.board, humanP, coachDepth);
+    if (facts) {
+      pendingProspectiveBoard = state.board;
+      coachProspective.textContent = prospectiveTip(state.board, humanP, coachDepth);
+      coachPanel.style.display = "";
+      const apiKey = getGroqKey();
+      if (apiKey) {
+        const capturedBoard = state.board;
+        llmProspectiveTip(facts, apiKey).then(llmText => {
+          if (llmText && pendingProspectiveBoard === capturedBoard) {
+            coachProspective.textContent = llmText;
+          }
+        });
+      }
+    }
   }
 }
 
@@ -256,6 +287,7 @@ modeSelect.addEventListener("change", () => {
   aiFirstLabel.style.display = isHvA ? "" : "none";
   tutorialLabel.style.display = isHvA ? "" : "none";
   coachDepthLabel.style.display = (isHvA && tutorialCheck.checked) ? "" : "none";
+  groqKeyLabel.style.display = (isHvA && tutorialCheck.checked) ? "" : "none";
   depthLabelText.textContent = isAvA ? "P1 Depth" : "Depth";
   depth2Label.style.display = isAvA ? "" : "none";
   autoPlayLabel.style.display = isAvA ? "" : "none";
@@ -265,15 +297,29 @@ modeSelect.addEventListener("change", () => {
 
 tutorialCheck.addEventListener("change", () => {
   coachDepthLabel.style.display = tutorialCheck.checked ? "" : "none";
+  groqKeyLabel.style.display = tutorialCheck.checked ? "" : "none";
   if (!tutorialCheck.checked) {
     clearCoach();
   } else {
     const state = game?.getState();
     const humanP = game?.humanPlayer() ?? null;
     if (state && humanP !== null && state.board.toMove === humanP && !state.over) {
-      pendingProspectiveBoard = state.board;
-      coachProspective.textContent = prospectiveTip(state.board, humanP, parseInt(coachDepthInput.value) || 6);
-      coachPanel.style.display = "";
+      const coachDepth = parseInt(coachDepthInput.value) || 6;
+      const facts = computeProspectiveFacts(state.board, humanP, coachDepth);
+      if (facts) {
+        pendingProspectiveBoard = state.board;
+        coachProspective.textContent = prospectiveTip(state.board, humanP, coachDepth);
+        coachPanel.style.display = "";
+        const apiKey = getGroqKey();
+        if (apiKey) {
+          const capturedBoard = state.board;
+          llmProspectiveTip(facts, apiKey).then(llmText => {
+            if (llmText && pendingProspectiveBoard === capturedBoard) {
+              coachProspective.textContent = llmText;
+            }
+          });
+        }
+      }
     }
   }
 });
@@ -297,6 +343,13 @@ copyLogBtn.addEventListener("click", async () => {
   await navigator.clipboard.writeText(JSON.stringify(games, null, 2));
   copyLogBtn.textContent = "Copied!";
   setTimeout(() => { copyLogBtn.textContent = "Copy last 10 games"; }, 1500);
+});
+
+groqKeyInput.value = getGroqKey();
+groqKeyInput.addEventListener("change", () => {
+  const key = groqKeyInput.value.trim();
+  if (key) localStorage.setItem("groq-api-key", key);
+  else localStorage.removeItem("groq-api-key");
 });
 
 updateWinTracker();

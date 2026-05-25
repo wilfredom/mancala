@@ -85,6 +85,8 @@ h1 {
 
 #controls input[type="range"] { padding: 0; width: 90px; }
 #controls input[type="checkbox"] { width: 14px; height: 14px; accent-color: var(--text); cursor: pointer; }
+#controls input[type="password"] { width: 200px; }
+#controls input[type="password"]:focus { outline: 1px solid var(--border-bright); border-color: var(--border-bright); }
 
 #new-game-btn {
   background: var(--border);
