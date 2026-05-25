@@ -88,6 +88,9 @@ export interface ProspectiveFacts {
   scoreDiff: number; // myStore - oppStore
   stonesOnMySide: number;
   n: number;
+  legalMoves: number[];  // 1-indexed
+  myPits: number[];      // stone counts, index 0 = pit 1
+  bestMoveReason: string;
 }
 
 export interface RetrospectiveFacts {
@@ -98,6 +101,14 @@ export interface RetrospectiveFacts {
   missedExtraTurn: boolean;
   missedCapture: boolean;
   playedWasOptimal: boolean;
+}
+
+function bestMoveReason(local: number, extras: number[], captures: Array<{ pit: number; captures: number }>): string {
+  const display = local + 1;
+  const captureMatch = captures.find(c => c.pit === display);
+  if (captureMatch) return `captures ${captureMatch.captures} stone${captureMatch.captures !== 1 ? "s" : ""} from opponent`;
+  if (extras.includes(local)) return "earns an extra turn";
+  return "scores best by minimax evaluation";
 }
 
 export function computeProspectiveFacts(board: Board, humanPlayer: number, depth: number): ProspectiveFacts | null {
@@ -125,6 +136,9 @@ export function computeProspectiveFacts(board: Board, humanPlayer: number, depth
     scoreDiff: myStore - oppStore,
     stonesOnMySide,
     n,
+    legalMoves: legal.map(i => i + 1),
+    myPits: [...sidePits(board, humanPlayer)],
+    bestMoveReason: bestMoveReason(best.local, extras, captures.map(m => ({ pit: m + 1, captures: moveResult(board, m).captured }))),
   };
 }
 

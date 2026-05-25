@@ -1,7 +1,14 @@
 import type { ProspectiveFacts, RetrospectiveFacts } from "./coach.ts";
 
 const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
-const MODEL = "llama-3.1-8b-instant";
+
+export const GROQ_MODELS = [
+  "llama-3.1-8b-instant",
+  "openai/gpt-oss-20b",
+  "qwen/qwen3-32b",
+] as const;
+
+export type GroqModel = typeof GROQ_MODELS[number];
 
 interface GroqMessage {
   role: "system" | "user";
@@ -14,49 +21,44 @@ interface GroqResponse {
   }>;
 }
 
-async function callGroq(messages: GroqMessage[], apiKey: string): Promise<string> {
+async function callGroq(messages: GroqMessage[], apiKey: string, model: string): Promise<string> {
+  const body: Record<string, unknown> = { model, messages, max_tokens: 200, temperature: 0.7 };
+  if (model === "qwen/qwen3-32b") body.reasoning_effort = "none";
   const resp = await fetch(GROQ_URL, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${apiKey}`,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ model: MODEL, messages, max_tokens: 200, temperature: 0.7 }),
+    body: JSON.stringify(body),
   });
   if (!resp.ok) return "";
   const data = (await resp.json()) as GroqResponse;
-  return data.choices?.[0]?.message?.content?.trim() ?? "";
+  const raw = data.choices?.[0]?.message?.content?.trim() ?? "";
+  return raw.replace(/<think>[\s\S]*?<\/think>/g, "").trim();
 }
 
-export async function llmProspectiveTip(facts: ProspectiveFacts, apiKey: string): Promise<string> {
+export async function llmProspectiveTip(facts: ProspectiveFacts, apiKey: string, model: string = "llama-3.1-8b-instant"): Promise<string> {
   if (!apiKey) return "";
-  const captureStr = facts.captureMoves.length > 0
-    ? facts.captureMoves.map(c => `pit ${c.pit} captures ${c.captures}`).join(", ")
-    : "none";
   const lines = [
-    `Best move: pit ${facts.bestMoveDisplay}`,
-    `Extra-turn moves: ${facts.extraTurnMoves.length > 0 ? facts.extraTurnMoves.join(", ") : "none"}`,
-    `Capture moves: ${captureStr}`,
-    `Dangerous moves (give opponent extra turn): ${facts.dangerousMoves.length > 0 ? facts.dangerousMoves.join(", ") : "none"}`,
-    `All moves are dangerous: ${facts.allMovesAreDangerous ? "yes" : "no"}`,
-    `Score: you ${facts.myStore}, opponent ${facts.oppStore}`,
-    `Stones on your side: ${facts.stonesOnMySide}`,
+    `Play pit ${facts.bestMoveDisplay}. Reason: it ${facts.bestMoveReason}.`,
+    `Restate this as: "Play pit ${facts.bestMoveDisplay}. Because [reason]." Use only the provided reason — do not invent a different one.`,
   ];
   const messages: GroqMessage[] = [
     {
       role: "system",
-      content: "You are a concise, expert mancala coach. Write 1  sentences recommending the exact pit number to play given the stone counts provided. Do not invent facts. Never use markdown.",
+      content: `You are a concise expert mancala coach. Valid pit numbers are 1 through ${facts.n} only — never suggest a pit outside this range. Respond in exactly this format: "Play pit #. Because [one specific reason]." No other text. No markdown. No thinking.`,
     },
     { role: "user", content: lines.join("\n") },
   ];
   try {
-    return await callGroq(messages, apiKey);
+    return await callGroq(messages, apiKey, model);
   } catch {
     return "";
   }
 }
 
-export async function llmRetrospectiveTip(facts: RetrospectiveFacts, apiKey: string): Promise<string | null> {
+export async function llmRetrospectiveTip(facts: RetrospectiveFacts, apiKey: string, model: string = "llama-3.1-8b-instant"): Promise<string | null> {
   if (!apiKey || facts.playedWasOptimal || facts.scoreDiff < 0.5) return null;
   const lines = [
     `You played: pit ${facts.playedDisplay}`,
@@ -68,12 +70,12 @@ export async function llmRetrospectiveTip(facts: RetrospectiveFacts, apiKey: str
   const messages: GroqMessage[] = [
     {
       role: "system",
-      content: "You are a concise mancala coach giving brief post-move feedback. Write 1-2 sentences. Be honest but not harsh. Use the specific pit numbers provided. Never use markdown.",
+      content: "You are a concise mancala coach giving brief post-move feedback. Respond in 1 sentence only. Be honest but not harsh. Use the specific pit numbers provided. No markdown. No thinking.",
     },
     { role: "user", content: lines.join("\n") },
   ];
   try {
-    return await callGroq(messages, apiKey);
+    return await callGroq(messages, apiKey, model);
   } catch {
     return null;
   }

@@ -46,9 +46,15 @@ const coachProspective = document.getElementById("coach-prospective")!;
 const coachRetrospective = document.getElementById("coach-retrospective")!;
 const groqKeyInput = document.getElementById("groq-key-input") as HTMLInputElement;
 const groqKeyLabel = document.getElementById("groq-key-label")!;
+const groqModelSelect = document.getElementById("groq-model-select") as HTMLSelectElement;
+const groqModelLabel = document.getElementById("groq-model-label")!;
 
 function getGroqKey(): string {
   return localStorage.getItem("groq-api-key") ?? "";
+}
+
+function getGroqModel(): string {
+  return localStorage.getItem("groq-model") ?? "llama-3.1-8b-instant";
 }
 
 // ── State ─────────────────────────────────────────────────────────────────────
@@ -130,7 +136,7 @@ async function handleHumanClick(localIdx: number): Promise<void> {
     pendingProspectiveBoard = null;
     const apiKey = getGroqKey();
     if (apiKey && !retroFacts.playedWasOptimal && retroFacts.scoreDiff >= 0.5) {
-      llmRetrospectiveTip(retroFacts, apiKey).then(llmText => {
+      llmRetrospectiveTip(retroFacts, apiKey, getGroqModel()).then(llmText => {
         if (llmText) {
           coachRetrospective.textContent = llmText;
           coachRetrospective.style.display = "";
@@ -175,7 +181,7 @@ async function onUpdate(state: GameState): Promise<void> {
       const apiKey = getGroqKey();
       if (apiKey) {
         const capturedBoard = state.board;
-        llmProspectiveTip(facts, apiKey).then(llmText => {
+        llmProspectiveTip(facts, apiKey, getGroqModel()).then(llmText => {
           if (llmText && pendingProspectiveBoard === capturedBoard) {
             coachProspective.textContent = llmText;
           }
@@ -298,6 +304,7 @@ modeSelect.addEventListener("change", () => {
 tutorialCheck.addEventListener("change", () => {
   coachDepthLabel.style.display = tutorialCheck.checked ? "" : "none";
   groqKeyLabel.style.display = tutorialCheck.checked ? "" : "none";
+  groqModelLabel.style.display = tutorialCheck.checked ? "" : "none";
   if (!tutorialCheck.checked) {
     clearCoach();
   } else {
@@ -313,7 +320,7 @@ tutorialCheck.addEventListener("change", () => {
         const apiKey = getGroqKey();
         if (apiKey) {
           const capturedBoard = state.board;
-          llmProspectiveTip(facts, apiKey).then(llmText => {
+          llmProspectiveTip(facts, apiKey, getGroqModel()).then(llmText => {
             if (llmText && pendingProspectiveBoard === capturedBoard) {
               coachProspective.textContent = llmText;
             }
@@ -350,6 +357,11 @@ groqKeyInput.addEventListener("change", () => {
   const key = groqKeyInput.value.trim();
   if (key) localStorage.setItem("groq-api-key", key);
   else localStorage.removeItem("groq-api-key");
+});
+
+groqModelSelect.value = getGroqModel();
+groqModelSelect.addEventListener("change", () => {
+  localStorage.setItem("groq-model", groqModelSelect.value);
 });
 
 updateWinTracker();
