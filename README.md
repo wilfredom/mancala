@@ -47,6 +47,20 @@ Open http://localhost:5173 in your browser. This starts both the Vite dev server
 - **Click to play**: click any pit on your side to move.
 - **Animated sowing**: stones land one-by-one counter-clockwise with visual feedback (🟢 chosen pit, 🔴 landing pit, "Captured!" message on capture).
 - **Responsive UI**: SVG-based board that adapts to board size.
+- **Coach mode**: enable the Coach checkbox in human-vs-AI mode to receive move suggestions and post-move feedback.
+
+## Coach / LLM integration
+
+The coach works out of the box with no setup — it uses minimax analysis to generate advice as template text.
+
+For natural-language advice, you can optionally connect a free [Groq](https://console.groq.com) API key:
+
+1. Sign up at [console.groq.com](https://console.groq.com) (no credit card required).
+2. Create an API key under **API Keys**.
+3. In the game, enable **Coach** in the controls bar — a key field appears.
+4. Paste your key into the field. It is saved in `localStorage` and never sent anywhere except directly to Groq's API.
+
+When a key is present, the coach sends the minimax-derived facts (best move, captures, extra-turn opportunities, score) to `llama-3.1-8b-instant` and replaces the template advice with natural prose. If the key is missing or the request fails, the template advice is shown silently — there is no error state.
 
 ### AI & Game Modes
 - **Game modes**: Human vs AI, PvP (local), AI vs AI (watch).

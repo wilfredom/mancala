@@ -30,6 +30,12 @@ web/src/
   rules.ts          legalMoves, sow, applyMove, moveResult, isTerminal, finalize, winner, sowPath
   game.ts           Game class: state machine, AI loop, AiAnimator callback
   main.ts           Entry point: DOM wiring, startGame, click handlers, onUpdate
+  coach.ts          prospectiveTip, retrospectiveTip (template strings); also exports
+                    ProspectiveFacts, RetrospectiveFacts, computeProspectiveFacts,
+                    computeRetrospectiveFacts for LLM integration
+  llm-coach.ts      Groq API integration: llmProspectiveTip(facts, apiKey),
+                    llmRetrospectiveTip(facts, apiKey) — returns "" / null on any error
+                    (silent fallback). API key stored in localStorage("groq-api-key").
   ai/
     heuristic.ts    evaluate(board, player), INF = Infinity
     minimax.ts      createMinimaxAgent(depth, player), createRandomAgent()
@@ -79,6 +85,18 @@ index:  0  1  2  3  4  5   6    7  8  9 10 11 12   13
 
 `{ board, player, chosenLocal, landingPlayer, landingLocal, landedInStore, captured }`  
 - `landingPlayer` (0|1|null) indicates which side was landed on — used to route the 🔴 marker to the correct row.
+
+### Coach / LLM wiring (`coach.ts`, `llm-coach.ts`, `main.ts`)
+
+- `coach.ts` exports both the template functions (`prospectiveTip`, `retrospectiveTip`) and the
+  fact-extraction functions (`computeProspectiveFacts`, `computeRetrospectiveFacts`) that produce
+  `ProspectiveFacts` / `RetrospectiveFacts` structs (1-indexed pits for display).
+- `llm-coach.ts` is a pure I/O layer — takes facts + API key, calls Groq, returns `""` / `null` on
+  any error so the caller always falls back to template text silently.
+- `main.ts` uses a **two-step render**: show template text immediately, then replace with LLM text
+  when the async call resolves. A stale-board guard (`pendingProspectiveBoard === capturedBoard`)
+  prevents overwriting the coach panel after the human has already moved.
+- Groq API key stored in `localStorage("groq-api-key")`. Model: `llama-3.1-8b-instant`.
 
 ---
 

@@ -75,6 +75,82 @@ export interface CoachTip {
   retrospective: string | null; // shown after human moves (null if they played well)
 }
 
+export interface ProspectiveFacts {
+  humanPlayer: number;
+  bestMoveLocal: number;
+  bestMoveDisplay: number;
+  extraTurnMoves: number[];                          // 1-indexed pits
+  captureMoves: { pit: number; captures: number }[]; // pit is 1-indexed
+  dangerousMoves: number[];                          // 1-indexed pits
+  allMovesAreDangerous: boolean;
+  myStore: number;
+  oppStore: number;
+  scoreDiff: number; // myStore - oppStore
+  stonesOnMySide: number;
+  n: number;
+}
+
+export interface RetrospectiveFacts {
+  humanPlayer: number;
+  playedDisplay: number; // 1-indexed
+  bestDisplay: number;   // 1-indexed
+  scoreDiff: number;     // best.score - humanScore
+  missedExtraTurn: boolean;
+  missedCapture: boolean;
+  playedWasOptimal: boolean;
+}
+
+export function computeProspectiveFacts(board: Board, humanPlayer: number, depth: number): ProspectiveFacts | null {
+  if (board.toMove !== humanPlayer) return null;
+  const n = board.n;
+  const opp = 1 - humanPlayer;
+  const extras = extraTurnMoves(board);
+  const captures = captureMoves(board);
+  const dangerous = dangerousMoves(board);
+  const legal = legalMoves(board);
+  const best = bestMove(board, humanPlayer, depth);
+  const myStore = store(board, humanPlayer);
+  const oppStore = store(board, opp);
+  const stonesOnMySide = sidePits(board, humanPlayer).reduce((a, b) => a + b, 0);
+  return {
+    humanPlayer,
+    bestMoveLocal: best.local,
+    bestMoveDisplay: best.local + 1,
+    extraTurnMoves: extras.map(i => i + 1),
+    captureMoves: captures.map(m => ({ pit: m + 1, captures: moveResult(board, m).captured })),
+    dangerousMoves: dangerous.map(i => i + 1),
+    allMovesAreDangerous: dangerous.length === legal.length,
+    myStore,
+    oppStore,
+    scoreDiff: myStore - oppStore,
+    stonesOnMySide,
+    n,
+  };
+}
+
+export function computeRetrospectiveFacts(
+  boardBefore: Board,
+  humanLocal: number,
+  humanPlayer: number,
+  depth: number,
+): RetrospectiveFacts {
+  const best = bestMove(boardBefore, humanPlayer, depth);
+  const playedWasOptimal = humanLocal === best.local;
+  const humanScore = search(applyMove(boardBefore, humanLocal), depth - 1, -INF, INF, humanPlayer);
+  const diff = best.score - humanScore;
+  const extras = extraTurnMoves(boardBefore);
+  const captures = captureMoves(boardBefore);
+  return {
+    humanPlayer,
+    playedDisplay: humanLocal + 1,
+    bestDisplay: best.local + 1,
+    scoreDiff: diff,
+    missedExtraTurn: extras.includes(best.local) && !extras.includes(humanLocal),
+    missedCapture: captures.includes(best.local) && !captures.includes(humanLocal),
+    playedWasOptimal,
+  };
+}
+
 // Opponent extra-turn moves after a given move is played.
 function oppExtraTurnMovesAfter(board: Board, m: number): number[] {
   const after = moveResult(board, m).board;
