@@ -2,6 +2,8 @@
 
 A web-based Mancala game with minimax AI, alpha-beta pruning, and animated stone sowing.
 
+![Mancala gameplay](web/game.png)
+
 ## Rules (Kalah variant)
 
 - Two players share a board of **n pits per side** (default 6) and a **store** on each end.
