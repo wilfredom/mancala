@@ -43,10 +43,33 @@ Open http://localhost:5173 in your browser. This starts both the Vite dev server
 
 ## Features
 
+### Gameplay
 - **Click to play**: click any pit on your side to move.
-- **AI opponent**: minimax with configurable depth (default 6).
-- **Animated sowing**: stones land one-by-one with visual feedback.
+- **Animated sowing**: stones land one-by-one counter-clockwise with visual feedback (🟢 chosen pit, 🔴 landing pit, "Captured!" message on capture).
 - **Responsive UI**: SVG-based board that adapts to board size.
+
+### AI & Game Modes
+- **Game modes**: Human vs AI, PvP (local), AI vs AI (watch).
+- **AI opponent**: minimax with alpha-beta pruning. **Depth** controls search depth (1–12):
+  - `1–3`: fast, weak
+  - `4–6`: balanced (default 6)
+  - `7+`: slower, stronger
+- **AI vs AI**: run multiple games instantly (no animation) to watch AI self-play. Configure how many games to run.
+
+### Coach
+Enable **Coach** to get real-time guidance:
+- **Prospective**: before your move, shows the AI's top recommendation and why.
+- **Retrospective**: after your move, shows what you did vs. what the AI would have done.
+- Coach also uses minimax, with its own configurable **Coach Depth** (1–12).
+
+### Board Configuration
+- **Pits**: number of pits per side (1–10, default 6).
+- **Stones**: starting stones per pit (1–12, default 4).
+
+### Game Log
+- **Win tracker**: shows cumulative wins (P1, P2, draws) and a "Reset Wins" button to clear.
+- **Copy last 10 games**: exports the last 10 game logs as JSON (useful for analysis or debugging).
+- **Game log**: scrollable list of moves, indexed by move number, player, pit chosen, and current store counts.
 
 ## Test
 
