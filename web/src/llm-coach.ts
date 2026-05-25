@@ -45,7 +45,7 @@ export async function llmProspectiveTip(facts: ProspectiveFacts, apiKey: string)
   const messages: GroqMessage[] = [
     {
       role: "system",
-      content: "You are a concise mancala coach. Write 2-3 encouraging but honest sentences using the exact pit numbers and stone counts provided. Do not invent facts. Never use markdown.",
+      content: "You are a concise, expert mancala coach. Write 2  sentences recommending the exact pit number to play given the stone counts provided. Do not invent facts. Never use markdown.",
     },
     { role: "user", content: lines.join("\n") },
   ];
